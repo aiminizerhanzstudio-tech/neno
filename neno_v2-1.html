@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NENO META v3.0 - Premium Modern AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#10a37f', 
+                        chatBgLight: '#ffffff',
+                        chatBgDark: '#212121',
+                        sidebarBgLight: '#f9f9f9',
+                        sidebarBgDark: '#171717',
+                        inputBgLight: '#ffffff',
+                        inputBgDark: '#2f2f2f',
+                        userBubbleLight: '#f4f4f4',
+                        userBubbleDark: '#2f2f2f'
+                    },
+                    fontFamily: {
+                        inter: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .typing-indicator span { animation: dot 1.4s infinite ease-in-out; }
+            .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+            .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+            @keyframes dot {
+                0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+                30% { transform: translateY(-4px); opacity: 1; }
+            }
+            .link { @apply text-emerald-600 dark:text-emerald-400 hover:underline; }
+            .code-block { @apply relative bg-[#0d0d0d] text-gray-200 p-4 rounded-xl my-4 overflow-x-auto border border-gray-200 dark:border-gray-800 font-mono text-sm shadow-sm; }
+            .copy-btn { @apply bg-[#2f2f2f] hover:bg-[#424242] text-gray-300 px-2.5 py-1 rounded-md text-xs cursor-pointer border border-gray-700 transition-all; }
+            .fade-in { animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+            @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+            ::-webkit-scrollbar { width: 6px; height: 6px; }
+            ::-webkit-scrollbar-track { background: transparent; }
+            ::-webkit-scrollbar-thumb { background: #c5c5d2; border-radius: 9999px; }
+            .dark ::-webkit-scrollbar-thumb { background: #424242; }
+        }
+    </style>
+</head>
+<body class="font-inter bg-chatBgLight dark:bg-chatBgDark text-gray-800 dark:text-gray-200 transition-colors duration-300 flex h-screen w-screen overflow-hidden antialiased">
+
+    <!-- TOAST NOTIFICATION FOR COPY -->
+    <div id="toastNotif" class="fixed top-5 left-1/2 transform -translate-x-1/2 bg-gray-900 text-white dark:bg-white dark:text-gray-900 px-4 py-2 rounded-xl text-xs font-semibold shadow-2xl z-50 opacity-0 transition-opacity duration-300 pointer-events-none flex items-center gap-2">
+        <i class="fa fa-check-circle text-emerald-500"></i> Tersalin
+    </div>
+
+    <!-- IMAGE FULLSCREEN MODAL VIEW -->
+    <div id="imageModal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 hidden flex items-center justify-center p-4" onclick="closeFullImage()">
+        <button class="absolute top-4 right-4 text-white text-2xl hover:text-gray-300"><i class="fa fa-times"></i></button>
+        <img id="modalImg" src="" alt="Pratinjau Gambar" class="max-w-full max-h-full rounded-lg shadow-2xl object-contain fade-in" onclick="event.stopPropagation()">
+    </div>
+
+    <!-- MODAL INPUT USERNAME -->
+    <div id="usernameModal" class="fixed inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center z-40 transition-all hidden">
+        <div class="bg-white dark:bg-[#252525] p-6 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-2xl max-w-sm w-[90%] fade-in flex flex-col items-center text-center">
+            <img src="https://files.catbox.moe/pnscyw.png" alt="NENO META" class="w-14 h-14 rounded-full mb-4 ring-2 ring-emerald-500/30">
+            <h3 class="text-lg font-semibold text-gray-800 dark:text-gray-100 mb-1">Halo! Kenalan Dulu Yuk</h3>
+            <p class="text-xs text-gray-400 dark:text-gray-500 mb-4">Masukkan nama panggilanmu agar NENO tahu harus memanggilmu apa.</p>
+            
+            <input type="text" id="usernameInput" placeholder="Ketik nama panggilanmu..." class="w-full px-4 py-2.5 text-sm rounded-xl border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-800 dark:text-gray-100 focus:outline-none focus:border-emerald-500 transition-all mb-4 text-center font-medium">
+            
+            <button id="saveUsernameBtn" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm py-2.5 rounded-xl transition-all shadow-md shadow-emerald-600/20">
+                Mulai Mengobrol
+            </button>
+        </div>
+    </div>
+
+    <aside id="sidebar" class="w-64 bg-sidebarBgLight dark:bg-sidebarBgDark border-r border-gray-200/80 dark:border-gray-800/60 flex flex-col justify-between hidden md:flex flex-shrink-0 transition-all duration-300">
+        <div class="p-3.5 flex flex-col gap-1 overflow-y-auto flex-1">
+            <div class="flex items-center gap-3 px-2 py-2 mb-4">
+                <img src="https://files.catbox.moe/pnscyw.png" alt="Profil" class="w-6 h-6 rounded-full ring-1 ring-gray-300 dark:ring-gray-700">
+                <h1 class="text-sm font-semibold tracking-tight text-gray-700 dark:text-gray-300">NENO META</h1>
+            </div>
+            
+            <button id="newChatBtn" class="w-full flex items-center justify-between px-3 py-2.5 mb-4 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-200/60 dark:hover:bg-[#212121] rounded-lg border border-gray-300/70 dark:border-gray-700/50 transition-all shadow-sm">
+                <span class="flex items-center gap-2.5">
+                    <i class="fa fa-plus text-xs text-gray-500"></i>
+                    <span>Chat Baru</span>
+                </span>
+                <i class="fa fa-pencil-square-o text-xs text-gray-400"></i>
+            </button>
+            
+            <span class="text-[11px] font-bold text-gray-400 dark:text-gray-500 px-3 uppercase tracking-wider mb-1">Fitur Utama</span>
+            <button id="riwayatBtn" class="w-full flex items-center gap-3 px-3 py-2 text-sm text-left text-gray-600 dark:text-gray-300 hover:bg-gray-200/50 dark:hover:bg-[#212121] rounded-lg transition-colors">
+                <i class="fa fa-history text-gray-400 w-4 text-center text-sm"></i> Riwayat Kemarin & Tadi
+            </button>
+            <button id="koleksiBtn" class="w-full flex items-center gap-3 px-3 py-2 text-sm text-left text-gray-600 dark:text-gray-300 hover:bg-gray-200/50 dark:hover:bg-[#212121] rounded-lg transition-colors">
+                <i class="fa fa-bookmark text-gray-400 w-4 text-center text-sm"></i> Koleksi Tersimpan
+            </button>
+
+            <div class="border-t border-gray-200 dark:border-gray-800/60 my-3"></div>
+
+            <span class="text-[11px] font-bold text-gray-400 dark:text-gray-500 px-3 uppercase tracking-wider mb-1.5">Model Neno</span>
+            <div id="modelList" class="flex flex-col gap-1 mb-1">
+                <button data-model="flash" class="model-opt w-full flex items-center justify-between px-3 py-2 text-sm text-left rounded-lg transition-colors">
+                    <span class="flex items-center gap-2.5"><i class="fa fa-bolt w-4 text-center text-amber-500"></i> Neno Flash</span>
+                    <i class="fa fa-check-circle text-emerald-500 model-check hidden"></i>
+                </button>
+                <button data-model="flashlite" class="model-opt w-full flex items-center justify-between px-3 py-2 text-sm text-left rounded-lg transition-colors">
+                    <span class="flex items-center gap-2.5"><i class="fa fa-feather w-4 text-center text-sky-500"></i> Neno Flash-lite</span>
+                    <i class="fa fa-check-circle text-emerald-500 model-check hidden"></i>
+                </button>
+                <button data-model="pro" class="model-opt w-full flex items-center justify-between px-3 py-2 text-sm text-left rounded-lg transition-colors">
+                    <span class="flex items-center gap-2.5"><i class="fa fa-diamond w-4 text-center text-violet-500"></i> Neno Pro</span>
+                    <i class="fa fa-check-circle text-emerald-500 model-check hidden"></i>
+                </button>
+            </div>
+
+            <div class="border-t border-gray-200 dark:border-gray-800/60 my-3"></div>
+            
+            <div id="containerPengaturanMenu" class="flex flex-col gap-1">
+                <div class="flex items-center justify-start gap-2.5 px-3 mb-2">
+                    <button id="titikTigaMenu" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 flex-shrink-0 p-1">
+                        <i class="fa fa-ellipsis-v"></i>
+                    </button>
+                    <span class="text-[11px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">Fitur Spesial AI</span>
+                </div>
+                
+                <div id="opsiAIList" class="flex flex-col gap-1 hidden transition-all">
+                    <button id="backMenuBtn" class="px-3 py-1.5 flex items-center gap-3 text-sm text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-lg font-medium transition-colors w-full text-left">
+                        <i class="fa fa-arrow-left w-4 text-center"></i> Kembali
+                    </button>
+
+                    <div class="px-3 py-2">
+                        <span class="text-xs text-gray-500 dark:text-gray-400 font-medium mb-1.5 block">Mode Respons</span>
+                        <div class="flex bg-gray-100 dark:bg-gray-800 rounded-xl p-1 gap-1">
+                            <button id="modeBerpikir" data-active="false" class="mode-toggle flex-1 flex items-center justify-center gap-1.5 text-xs font-semibold py-1.5 rounded-lg transition-all">
+                                <i class="fa fa-lightbulb-o"></i> Thinking
+                            </button>
+                            <button id="modeCepat" data-active="true" class="mode-toggle flex-1 flex items-center justify-center gap-1.5 text-xs font-semibold py-1.5 rounded-lg transition-all">
+                                <i class="fa fa-bolt"></i> Ultra
+                            </button>
+                        </div>
+                    </div>
+                    <div class="px-3 py-1.5 flex items-center justify-between text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg">
+                        <span class="flex items-center gap-3"><i class="fa fa-search text-gray-400 w-4 text-center"></i> Pencarian Web</span>
+                        <input type="checkbox" id="fiturSearch" class="w-4 h-4 accent-emerald-500 cursor-pointer">
+                    </div>
+                    <p class="px-3 text-[10px] text-gray-400 -mt-1 mb-1 leading-snug">Aktifkan agar Neno mencari info terbaru di Google & menampilkan sumber terpercaya di bawah jawabannya.</p>
+                    <div class="px-3 py-1.5 flex items-center justify-between text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg">
+                        <span class="flex items-center gap-3"><i class="fa fa-language text-gray-400 w-4 text-center"></i> Fitur Translate</span>
+                        <input type="checkbox" id="fiturTranslate" class="w-4 h-4 accent-emerald-500 cursor-pointer">
+                    </div>
+                    <div class="px-3 py-1.5 flex items-center justify-between text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg">
+                        <span class="flex items-center gap-3"><i class="fa fa-video-camera text-gray-400 w-4 text-center"></i> Generate Video</span>
+                        <input type="checkbox" id="fiturVideo" class="w-4 h-4 accent-emerald-500 cursor-pointer">
+                    </div>
+                    
+                    <button id="resetNameBtn" class="px-3 py-1.5 flex items-center gap-3 text-sm text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-950/20 rounded-lg font-medium transition-colors w-full text-left mt-1">
+                        <i class="fa fa-user-circle w-4 text-center"></i> Ganti Nama Panggilan
+                    </button>
+                    <button id="importMemoryBtn" class="px-3 py-1.5 flex items-center gap-3 text-sm text-sky-500 hover:bg-sky-50 dark:hover:bg-sky-950/20 rounded-lg font-medium transition-colors w-full text-left">
+                        <i class="fa fa-cloud-upload w-4 text-center"></i> Impor Memori Neno
+                    </button>
+                    <input type="file" id="memoryFileInput" accept=".txt,.json,.md" class="hidden">
+                    <p id="memoryStatus" class="px-3 text-[11px] text-gray-400 -mt-0.5"></p>
+                </div>
+            </div>
+
+            <div class="border-t border-gray-200 dark:border-gray-800/60 my-3"></div>
+            <span class="text-[11px] font-bold text-gray-400 dark:text-gray-500 px-3 uppercase tracking-wider mb-1">Developer</span>
+
+            <button onclick="window.open('https://wa.me/6287829510593', '_blank')" class="w-full flex items-center gap-3 px-3 py-2 text-sm text-left hover:bg-gray-200/50 dark:hover:bg-[#212121] rounded-lg transition-colors text-emerald-600 font-medium">
+                <i class="fa fa-whatsapp text-emerald-500 w-4 text-center text-sm"></i> WhatsApp Developer
+            </button>
+        </div>
+        
+        <div class="p-3 border-t border-gray-200 dark:border-gray-800/60 text-xs text-center text-gray-400">
+            Dibuat oleh <span class="font-bold text-gray-600 dark:text-gray-300">MBBYY</span>
+            <button id="themeToggle" class="w-full mt-2 flex items-center justify-center gap-2 px-3 py-1.5 bg-gray-200 dark:bg-gray-800 rounded-lg text-gray-600 dark:text-gray-300 text-xs">
+                <i class="fa fa-moon-o dark:hidden"></i><i class="fa fa-sun-o hidden dark:inline"></i> Ganti Tema
+            </button>
+        </div>
+    </aside>
+
+    <div class="flex-1 flex flex-row h-full relative overflow-hidden bg-chatBgLight dark:bg-chatBgDark">
+        
+        <div class="flex-1 flex flex-col h-full relative overflow-hidden">
+            <header class="w-full border-b border-gray-100 dark:border-gray-800/40 bg-chatBgLight/80 dark:bg-chatBgDark/80 backdrop-blur p-3.5 flex justify-between items-center md:px-6 z-10">
+                <div class="flex items-center gap-3">
+                    <button id="mobileMenuBtn" class="p-2 -ml-2 rounded-lg hover:bg-gray-100 dark:hover:bg-sidebarBgDark md:hidden">
+                        <i class="fa fa-bars text-base"></i>
+                    </button>
+                    <span class="font-medium text-sm text-gray-400 dark:text-gray-500 tracking-tight">NENO META v2.0 Smart AI</span>
+                </div>
+            </header>
+
+            <main class="flex-1 overflow-y-auto px-4 md:px-0 w-full max-w-2xl mx-auto space-y-7 pb-36" id="chatArea">
+                <div id="chatContainer" class="space-y-7 pt-6 min-h-[45vh]">
+                    <div id="welcomeScreen" class="flex flex-col items-center justify-center text-center pt-28 space-y-4 fade-in">
+                        <img src="https://files.catbox.moe/pnscyw.png" alt="NENO META" class="w-12 h-12 rounded-full border dark:border-gray-700 shadow-sm">
+                        <h2 id="welcomeText" class="text-xl font-medium tracking-tight text-gray-800 dark:text-gray-200">Ada yang bisa saya bantu hari ini? ✨</h2>
+                    </div>
+                </div>
+
+                <div id="typingIndicator" class="hidden my-4 fade-in">
+                    <div class="flex gap-4 max-w-2xl mx-auto items-start">
+                        <img src="https://files.catbox.moe/pnscyw.png" alt="AI" class="w-7 h-7 rounded-full flex-shrink-0 mt-0.5">
+                        <div class="flex flex-col gap-1">
+                            <span class="text-xs font-semibold text-gray-400">NENO META Mengetik...</span>
+                        </div>
+                    </div>
+                </div>
+            </main>
+
+            <div id="imagePreviewContainer" class="absolute bottom-24 left-1/2 transform -translate-x-1/2 bg-white dark:bg-[#2f2f2f] p-4 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 hidden flex-col items-center z-20 w-[90%] max-w-md transition-all fade-in">
+                <div class="flex justify-between items-center w-full mb-3">
+                    <span class="text-xs font-bold tracking-wide text-gray-500 dark:text-gray-400 uppercase flex items-center gap-1.5"><i class="fa fa-picture-o text-emerald-500"></i> Media Editor & Pengirim</span>
+                    <i class="fa fa-times-circle cursor-pointer text-gray-400 hover:text-red-500 text-lg transition-colors" onclick="closeImagePreview()"></i>
+                </div>
+                <div class="relative w-full overflow-hidden rounded-xl border border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 flex justify-center items-center">
+                    <canvas id="editorCanvas" class="max-w-full max-h-56 object-contain"></canvas>
+                </div>
+                <input type="text" id="imageCaptionInput" placeholder="Tambahkan teks keterangan untuk foto ini..." class="w-full mt-3 px-3 py-2 text-sm bg-gray-100 dark:bg-gray-800 border border-transparent focus:border-emerald-500 focus:outline-none rounded-xl text-gray-800 dark:text-gray-100">
+                <div class="flex gap-2 mt-3 w-full">
+                    <button onclick="addFilterToImage()" class="bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs font-medium py-2 px-3 rounded-xl transition-all flex items-center gap-1"><i class="fa fa-magic"></i> Filter</button>
+                    <button onclick="downloadEditedImage()" class="bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 text-xs font-medium py-2 px-3 rounded-xl transition-all flex items-center gap-1"><i class="fa fa-download"></i> Simpan</button>
+                    <button onclick="sendImageMessage()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2 rounded-xl transition-all shadow-md flex items-center justify-center gap-1.5">Kirim Foto <i class="fa fa-paper-plane"></i></button>
+                </div>
+            </div>
+
+            <div class="absolute bottom-0 left-0 right-0 h-28 bg-gradient-to-t from-chatBgLight via-chatBgLight/90 to-transparent dark:from-chatBgDark dark:via-chatBgDark/90 pointer-events-none z-[5]"></div>
+
+            <footer class="absolute bottom-3 left-0 right-0 bg-transparent p-4 z-10">
+                <div class="container mx-auto max-w-2xl relative">
+                    <div id="fileChipContainer" class="hidden items-center gap-2 bg-white dark:bg-[#2f2f2f] border border-gray-200 dark:border-gray-700 rounded-full px-4 py-2 mb-2 w-fit max-w-full shadow-md fade-in">
+                        <i class="fa fa-file-text-o text-sky-500"></i>
+                        <span id="fileChipName" class="text-xs font-medium text-gray-600 dark:text-gray-300 truncate max-w-[220px]"></span>
+                        <button onclick="clearAttachedFile()" class="text-gray-400 hover:text-red-500 text-xs ml-1"><i class="fa fa-times-circle"></i></button>
+                    </div>
+                    <div class="relative flex items-center border border-gray-200/80 dark:border-gray-700 rounded-full bg-inputBgLight dark:bg-inputBgDark shadow-[0_8px_30px_rgba(0,0,0,0.12)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] focus-within:ring-2 focus-within:ring-emerald-500/40 focus-within:border-emerald-500/60 transition-all duration-200">
+                        
+                        <div class="relative flex items-center pl-3">
+                            <button id="attachMenuBtn" class="text-gray-400 hover:text-emerald-500 transition-colors" title="Lampirkan File atau Gambar">
+                                <i class="fa fa-plus-circle text-xl"></i>
+                            </button>
+                            <div id="attachMenu" class="hidden absolute bottom-11 left-0 bg-white dark:bg-[#2f2f2f] border border-gray-200 dark:border-gray-700 rounded-xl shadow-xl overflow-hidden w-44 fade-in z-30">
+                                <button onclick="document.getElementById('imageUploader').click(); document.getElementById('attachMenu').classList.add('hidden')" class="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-xs font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-left">
+                                    <i class="fa fa-picture-o text-emerald-500 w-4"></i> Unggah Gambar
+                                </button>
+                                <button onclick="document.getElementById('fileUploader').click(); document.getElementById('attachMenu').classList.add('hidden')" class="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-xs font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-left border-t border-gray-100 dark:border-gray-700">
+                                    <i class="fa fa-file-text-o text-sky-500 w-4"></i> Unggah File
+                                </button>
+                            </div>
+                        </div>
+                        <input type="file" id="imageUploader" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+                        <input type="file" id="fileUploader" accept="*/*" class="hidden" onchange="handleFileUpload(event)">
+
+                        <textarea id="userInput" rows="1" placeholder="Tanya sesuatu atau minta bikin gambar/video..." class="w-full resize-none rounded-full py-4 pl-3 pr-12 bg-transparent focus:outline-none text-sm max-h-40 leading-relaxed text-gray-800 dark:text-gray-100" style="height: auto;"></textarea>
+                        
+                        <button id="sendBtn" class="absolute right-2.5 bottom-2.5 bg-gray-200 dark:bg-gray-700 text-gray-400 rounded-full p-2 w-9 h-9 flex items-center justify-center transition-all shadow-sm">
+                            <i class="fa fa-arrow-up text-xs"></i>
+                        </button>
+                    </div>
+                    <p class="text-center text-[11px] text-gray-400 mt-2.5">NENO META v3.0 • Dibuat oleh MBBYY</p>
+                </div>
+            </footer>
+        </div>
+
+        <div id="canvasPanel" class="w-80 md:w-96 border-l border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-[#1e1e1e] h-full flex flex-col hidden fade-in flex-shrink-0">
+            <div class="p-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center bg-white dark:bg-sidebarBgDark">
+                <span class="text-xs font-bold uppercase tracking-wider flex items-center gap-2 text-emerald-500">
+                    <i class="fa fa-code-fork"></i> Live Canvas Sandbox
+                </span>
+                <div class="flex gap-2 items-center">
+                    <button id="editCanvasBtn" title="Edit Kode dengan Perintah Baru" class="bg-gray-200 dark:bg-gray-700 hover:bg-sky-500 hover:text-white w-7 h-7 text-xs rounded flex items-center justify-center transition-all">
+                        <i class="fa fa-pencil"></i>
+                    </button>
+                    <button id="downloadCanvasBtn" class="bg-gray-200 dark:bg-gray-700 hover:bg-emerald-500 hover:text-white px-2 py-1 text-xs rounded transition-all flex items-center gap-1">
+                        <i class="fa fa-download"></i> Download Code
+                    </button>
+                    <button onclick="document.getElementById('canvasPanel').classList.add('hidden')" class="text-gray-400 hover:text-red-500 text-sm">
+                        <i class="fa fa-times"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="canvasEditBar" class="hidden p-2.5 border-b border-gray-200 dark:border-gray-800 bg-white dark:bg-sidebarBgDark gap-2 flex">
+                <input type="text" id="canvasEditInput" placeholder="Contoh: ubah warna tombol jadi biru..." class="flex-1 text-xs px-3 py-2 rounded-lg bg-gray-100 dark:bg-gray-800 border border-transparent focus:border-sky-500 focus:outline-none text-gray-800 dark:text-gray-100">
+                <button id="canvasEditSendBtn" class="bg-sky-500 hover:bg-sky-400 text-white text-xs font-semibold px-3 rounded-lg transition-all">Terapkan</button>
+            </div>
+            <div class="flex-1 p-2 h-full">
+                <iframe id="canvasFrame" class="w-full h-full bg-white rounded-xl shadow-inner border border-gray-200 dark:border-gray-800" sandbox="allow-scripts allow-same-origin"></iframe>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Satu API key untuk semua model.
+        const NENO_API_KEY = "AQ.Ab8RN6IvsJQRkE-yCtlA9idDg6hD2_35bx5jqp6vkiLu_OVUyQ";
+        const NENO_MODEL_NAME = "gemini-flash-latest";
+        const NENO_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${NENO_MODEL_NAME}:generateContent`;
+
+        const MODEL_CONFIG = {
+            flash: { label: "Neno Flash", icon: "fa-bolt", temperature: 0.6, maxOutputTokens: 4096 },
+            flashlite: { label: "Neno Flash-lite", icon: "fa-feather", temperature: 0.5, maxOutputTokens: 2048 },
+            pro: { label: "Neno Pro", icon: "fa-diamond", temperature: 0.7, maxOutputTokens: 8192 }
+        };
+        let activeModelKey = localStorage.getItem("neno_model") || "flash";
+        if (!MODEL_CONFIG[activeModelKey]) activeModelKey = "flash";
+
+        function getApiUrl() {
+            return NENO_API_URL;
+        }
+
+        // Memanggil endpoint Gemini dengan satu API key, dengan retry singkat
+        // kalau kena limit (429) atau error server (5xx).
+        async function callGeminiWithFallback(url, requestBody) {
+            const maxAttempts = 3;
+            let lastErr = null;
+            for (let i = 0; i < maxAttempts; i++) {
+                try {
+                    const res = await fetch(url, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json", "X-goog-api-key": NENO_API_KEY },
+                        body: JSON.stringify(requestBody)
+                    });
+                    const data = await res.json();
+                    if (!res.ok) {
+                        const msg = data?.error?.message || "Gangguan server";
+                        const err = new Error(msg);
+                        err.status = res.status;
+                        throw err;
+                    }
+                    return data;
+                } catch (err) {
+                    lastErr = err;
+                    console.error("[NENO] Panggilan API gagal:", err.status || "-", err.message);
+                    const retriable = !err.status || err.status === 429 || err.status >= 500;
+                    if (!retriable) throw err;
+                    await new Promise(r => setTimeout(r, 400));
+                }
+            }
+            console.error("[NENO] Semua percobaan gagal. Error terakhir:", lastErr);
+            throw lastErr || new Error("Semua API key gagal merespons");
+        }
+
+        const welcomeVariants = [
+            "Ada yang bisa saya bantu hari ini",
+            "Mau ngobrolin apa hari ini",
+            "Siap membantu, mau mulai dari mana",
+            "Halo lagi, ada yang bisa dibantu",
+            "Yuk kita mulai, apa yang kamu butuhkan"
+        ];
+        function randomWelcome() {
+            return welcomeVariants[Math.floor(Math.random() * welcomeVariants.length)];
+        }
+
+        let userNickname = "";
+        let chatHistory = [];
+        let nenoMemory = localStorage.getItem("neno_memory") || "";
+        let nenoCollection = JSON.parse(localStorage.getItem("neno_collection") || "[]");
+        let attachedFileContext = null;
+        let attachedFileName = "";
+        let riwayatKemarin = [
+            { role: "user", parts: [{ text: "Halo NENO META, tolong buatkan website tiruan Google sederhana 🌐" }] },
+            { role: "model", parts: [{ text: "Tentu! Ini adalah tiruan web Google yang rapi 🚀" }] }
+        ];
+        let isProcessing = false;
+        let uploadedImageSrc = null;
+
+        const chatContainer = document.getElementById("chatContainer");
+        const chatArea = document.getElementById("chatArea");
+        const welcomeScreen = document.getElementById("welcomeScreen");
+        const welcomeText = document.getElementById("welcomeText");
+        const userInput = document.getElementById("userInput");
+        const sendBtn = document.getElementById("sendBtn");
+        const typingIndicator = document.getElementById("typingIndicator");
+
+        const sidebar = document.getElementById("sidebar");
+        const mobileMenuBtn = document.getElementById("mobileMenuBtn");
+        const containerPengaturanMenu = document.getElementById("containerPengaturanMenu");
+        const titikTigaMenu = document.getElementById("titikTigaMenu");
+        const opsiAIList = document.getElementById("opsiAIList");
+        const backMenuBtn = document.getElementById("backMenuBtn");
+        
+        const usernameModal = document.getElementById("usernameModal");
+        const usernameInput = document.getElementById("usernameInput");
+        const saveUsernameBtn = document.getElementById("saveUsernameBtn");
+        const resetNameBtn = document.getElementById("resetNameBtn");
+
+        function initUserSession() {
+            const savedName = localStorage.getItem("neno_username");
+            if (savedName) {
+                userNickname = savedName;
+                welcomeText.textContent = `${randomWelcome()}, ${userNickname}? ✨`;
+            } else {
+                usernameModal.classList.remove("hidden");
+            }
+            initModelSelector();
+            initModeToggle();
+            if (nenoMemory) {
+                document.getElementById("memoryStatus").textContent = "Memori tersimpan ✓";
+            }
+        }
+
+        function initModelSelector() {
+            document.querySelectorAll(".model-opt").forEach(btn => {
+                const key = btn.dataset.model;
+                const isActive = key === activeModelKey;
+                btn.classList.toggle("bg-emerald-50", isActive);
+                btn.classList.toggle("dark:bg-emerald-950/30", isActive);
+                btn.classList.toggle("text-emerald-600", isActive);
+                btn.classList.toggle("dark:text-emerald-400", isActive);
+                btn.classList.toggle("text-gray-600", !isActive);
+                btn.classList.toggle("dark:text-gray-300", !isActive);
+                btn.classList.toggle("hover:bg-gray-100", !isActive);
+                btn.classList.toggle("dark:hover:bg-gray-800", !isActive);
+                btn.querySelector(".model-check").classList.toggle("hidden", !isActive);
+                btn.onclick = () => {
+                    activeModelKey = key;
+                    localStorage.setItem("neno_model", key);
+                    initModelSelector();
+                    showToast();
+                };
+            });
+        }
+
+        function initModeToggle() {
+            const savedMode = localStorage.getItem("neno_mode") || "ultra";
+            setThinkingMode(savedMode === "thinking");
+            document.getElementById("modeBerpikir").addEventListener("click", () => setThinkingMode(true));
+            document.getElementById("modeCepat").addEventListener("click", () => setThinkingMode(false));
+        }
+
+        function setThinkingMode(isThinking) {
+            const btnThink = document.getElementById("modeBerpikir");
+            const btnFast = document.getElementById("modeCepat");
+            btnThink.dataset.active = isThinking ? "true" : "false";
+            btnFast.dataset.active = isThinking ? "false" : "true";
+            btnThink.classList.toggle("bg-white", isThinking);
+            btnThink.classList.toggle("dark:bg-gray-700", isThinking);
+            btnThink.classList.toggle("shadow-sm", isThinking);
+            btnThink.classList.toggle("text-emerald-600", isThinking);
+            btnThink.classList.toggle("dark:text-emerald-400", isThinking);
+            btnThink.classList.toggle("text-gray-500", !isThinking);
+            btnFast.classList.toggle("bg-white", !isThinking);
+            btnFast.classList.toggle("dark:bg-gray-700", !isThinking);
+            btnFast.classList.toggle("shadow-sm", !isThinking);
+            btnFast.classList.toggle("text-emerald-600", !isThinking);
+            btnFast.classList.toggle("dark:text-emerald-400", !isThinking);
+            btnFast.classList.toggle("text-gray-500", isThinking);
+            localStorage.setItem("neno_mode", isThinking ? "thinking" : "ultra");
+        }
+
+        saveUsernameBtn.addEventListener("click", () => {
+            const inputVal = usernameInput.value.trim();
+            if (inputVal) {
+                localStorage.setItem("neno_username", inputVal);
+                userNickname = inputVal;
+                welcomeText.textContent = `Ada yang bisa saya bantu hari ini, ${userNickname}? ✨`;
+                usernameModal.classList.add("hidden");
+                usernameInput.value = "";
+            } else {
+                alert("Masukkan nama panggilannya terlebih dahulu ya!");
+            }
+        });
+
+        resetNameBtn.addEventListener("click", () => {
+            opsiAIList.classList.add("hidden");
+            const currentSaved = localStorage.getItem("neno_username") || "";
+            usernameInput.value = currentSaved;
+            usernameModal.classList.remove("hidden");
+        });
+
+        window.addEventListener("DOMContentLoaded", initUserSession);
+
+        mobileMenuBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            sidebar.classList.toggle("hidden");
+            sidebar.classList.toggle("fixed");
+            sidebar.classList.toggle("z-30");
+            sidebar.classList.toggle("h-full");
+        });
+
+        titikTigaMenu.addEventListener("click", (e) => {
+            e.stopPropagation(); 
+            opsiAIList.classList.toggle("hidden");
+        });
+
+        backMenuBtn.addEventListener("click", () => {
+            opsiAIList.classList.add("hidden");
+        });
+
+        document.addEventListener("click", (event) => {
+            if (containerPengaturanMenu && !containerPengaturanMenu.contains(event.target)) {
+                opsiAIList.classList.add("hidden");
+            }
+            const attachMenu = document.getElementById("attachMenu");
+            const attachMenuBtn = document.getElementById("attachMenuBtn");
+            if (attachMenu && !attachMenu.classList.contains("hidden") && !attachMenu.contains(event.target) && !attachMenuBtn.contains(event.target)) {
+                attachMenu.classList.add("hidden");
+            }
+            if (sidebar.classList.contains("fixed")) {
+                const isClickInsideSidebar = sidebar.contains(event.target);
+                const isClickOnMobileBtn = mobileMenuBtn.contains(event.target);
+                if (!isClickInsideSidebar && !isClickOnMobileBtn) {
+                    sidebar.classList.add("hidden");
+                    sidebar.classList.remove("fixed", "z-30", "h-full");
+                }
+            }
+        });
+
+        document.getElementById("attachMenuBtn").addEventListener("click", (e) => {
+            e.stopPropagation();
+            document.getElementById("attachMenu").classList.toggle("hidden");
+        });
+
+        document.getElementById("koleksiBtn").addEventListener("click", () => {
+            if (nenoCollection.length === 0) {
+                addAIMessage("Kamu belum menyimpan apa pun ke koleksi. Tekan tombol 'Simpan' di bawah balasan Neno untuk menyimpannya di sini 📌");
+                return;
+            }
+            let textCol = "📌 Koleksi Tersimpan:\n\n";
+            nenoCollection.forEach((item, i) => {
+                textCol += `${i + 1}. (${item.date})\n${item.text}\n\n`;
+            });
+            addAIMessage(textCol);
+        });
+
+        document.getElementById("importMemoryBtn").addEventListener("click", () => {
+            document.getElementById("memoryFileInput").click();
+        });
+
+        document.getElementById("memoryFileInput").addEventListener("change", (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(ev) {
+                let content = ev.target.result;
+                if (content.length > 8000) content = content.slice(0, 8000);
+                nenoMemory = content;
+                localStorage.setItem("neno_memory", nenoMemory);
+                document.getElementById("memoryStatus").textContent = `Memori "${file.name}" berhasil diimpor ✓`;
+                showToast();
+            };
+            reader.onerror = function() {
+                document.getElementById("memoryStatus").textContent = "Gagal mengimpor memori, coba file lain.";
+            };
+            reader.readAsText(file);
+            e.target.value = "";
+        });
+
+        document.getElementById("editCanvasBtn").addEventListener("click", () => {
+            document.getElementById("canvasEditBar").classList.toggle("hidden");
+            document.getElementById("canvasEditBar").classList.toggle("flex");
+        });
+
+        document.getElementById("canvasEditSendBtn").addEventListener("click", () => {
+            const instruction = document.getElementById("canvasEditInput").value.trim();
+            if (!instruction || isProcessing) return;
+            document.getElementById("canvasEditInput").value = "";
+            document.getElementById("canvasEditBar").classList.add("hidden");
+            document.getElementById("canvasEditBar").classList.remove("flex");
+            executeAISerial(`Tolong perbarui kode HTML di Canvas Sandbox sebelumnya sesuai permintaan ini: ${instruction}. Kirim ulang kode HTML lengkap dan utuh dalam satu blok kode.`);
+        });
+
+        function getSystemPrompt(isSearchActive, hasImageAttached) {
+            const isThinking = document.getElementById("modeBerpikir").dataset.active === "true";
+            const modelLabel = MODEL_CONFIG[activeModelKey].label;
+            let memoryBlock = "";
+            if (nenoMemory) {
+                memoryBlock = `\nBerikut memori yang diimpor pengguna tentang dirinya, gunakan sebagai konteks jika relevan, jangan mengarang di luar ini:\n"""\n${nenoMemory}\n"""\n`;
+            }
+            let fileBlock = "";
+            if (attachedFileContext) {
+                fileBlock = `\nPengguna melampirkan file bernama "${attachedFileName}" dengan isi berikut. Baca dan gunakan isi file ini secara akurat untuk menjawab, jangan mengarang isi yang tidak ada di dalamnya:\n"""\n${attachedFileContext}\n"""\n`;
+            }
+            const searchRule = isSearchActive
+                ? `6. Mode Pencarian Web SEDANG AKTIF — kamu benar-benar terhubung ke Google Search saat ini. Gunakan hasil pencarian nyata untuk menjawab dengan fakta paling akurat dan terkini, jangan mengarang data, tanggal, atau angka.`
+                : `6. Mode Pencarian Web sedang TIDAK aktif, jadi kamu TIDAK punya akses internet real-time saat ini. Jangan mengarang berita, harga, skor, atau kejadian terbaru — jujur katakan kamu tidak tahu info paling baru dan sarankan pengguna menyalakan toggle "Pencarian Web" di menu pengaturan agar kamu bisa mencari langsung dan menampilkan sumbernya.`;
+            const visionRule = hasImageAttached
+                ? `9. Pengguna baru saja mengirimkan sebuah gambar asli yang benar-benar bisa kamu lihat. Amati gambar itu sungguh-sungguh dan jawab berdasarkan apa yang benar-benar tampak di dalamnya, jangan menebak atau mengarang detail yang tidak terlihat.`
+                : ``;
+            return `
+Kamu adalah NENO META, sebuah AI asisten super pintar yang dibuat oleh MBBYY, saat ini berjalan menggunakan model "${modelLabel}".
+Saat ini kamu sedang berbicara dengan pengguna bernama "${userNickname}".
+Mode respons yang aktif sekarang adalah "${isThinking ? 'Thinking' : 'Ultra'}"${isThinking ? ' (berpikir lebih dalam, jawaban lebih terstruktur dan detail)' : ' (jawaban cepat dan ringkas)'}.
+Aturan ketat respon kamu:
+1. Jawablah pesan dalam bahasa Indonesia secara bertahap, baris demi baris ke bawah dengan sangat rapi.
+2. Sapa atau panggil pengguna sesekali dengan nama panggilannya yaitu "${userNickname}" agar terasa akrab dan personal.
+3. Gunakan pembawaan yang santai, bersahabat, tapi sopan. Jangan berkata kasar.
+4. Berikan emoji secara kontekstual di beberapa bagian penting, namun TIDAK di semua kalimat agar tetap estetik dan bersih.
+5. Jangan gunakan format tebal menggunakan tanda bintang ganda (**) atau tanda pagar (#) kecuali jika benar-benar krusial.
+${searchRule}
+7. Apabila membuat kode pemrograman (HTML, CSS, JS), gabungkan menjadi satu kesatuan kode utuh di dalam satu kotak kode agar bisa langsung dimasukkan ke dalam Canvas Sandbox sistem.
+8. Jangan pernah mengarang atau mengasal jika ada file, gambar, atau memori yang dilampirkan pengguna — selalu ikuti isi aslinya dan patuhi instruksi pengguna dengan tepat.
+${visionRule}
+${memoryBlock}${fileBlock}
+            `.trim();
+        }
+
+        if (localStorage.getItem("theme") === "dark" || (!localStorage.getItem("theme") && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
+            document.documentElement.classList.add("dark");
+        }
+        function toggleTheme() {
+            document.documentElement.classList.toggle("dark");
+            localStorage.setItem("theme", document.documentElement.classList.contains("dark") ? "dark" : "light");
+        }
+        document.getElementById("themeToggle").addEventListener("click", toggleTheme);
+
+        document.getElementById("riwayatBtn").addEventListener("click", () => {
+            let textHistory = "📜 Riwayat Obrolan:\n\n";
+            riwayatKemarin.forEach(item => {
+                let name = item.role === 'user' ? 'Anda' : 'NENO META';
+                textHistory += `💬 [${name}]: ${item.parts[0].text}\n`;
+            });
+            addAIMessage(textHistory);
+        });
+
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                uploadedImageSrc = e.target.result;
+                document.getElementById("imagePreviewContainer").classList.remove("hidden");
+                document.getElementById("imagePreviewContainer").classList.add("flex");
+                document.getElementById("imageCaptionInput").value = ""; 
+                
+                const canvas = document.getElementById("editorCanvas");
+                const ctx = canvas.getContext("2d");
+                const img = new Image();
+                img.onload = function() {
+                    canvas.width = img.width > 500 ? 500 : img.width;
+                    canvas.height = (img.height / img.width) * canvas.width;
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                }
+                img.src = uploadedImageSrc;
+            }
+            reader.readAsDataURL(file);
+        }
+
+        function closeImagePreview() {
+            document.getElementById("imagePreviewContainer").classList.add("hidden");
+            document.getElementById("imageUploader").value = ""; 
+        }
+
+        const readableExt = ["txt", "md", "html", "htm", "css", "js", "json", "csv", "xml", "log", "yml", "yaml"];
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const ext = file.name.split(".").pop().toLowerCase();
+
+            if (!readableExt.includes(ext)) {
+                attachedFileContext = `[File bernama "${file.name}" (${(file.size/1024).toFixed(1)} KB) dilampirkan pengguna, namun formatnya tidak bisa dibaca langsung di sini. Sebutkan ke pengguna bahwa isi file ini belum bisa kamu baca secara detail, dan minta mereka menempel isi pentingnya sebagai teks jika ingin dianalisis.]`;
+                attachedFileName = file.name;
+                showFileChip(file.name, true);
+                event.target.value = "";
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                let content = e.target.result;
+                if (content.length > 12000) content = content.slice(0, 12000) + "\n...(isi file dipotong karena terlalu panjang)...";
+                attachedFileContext = content;
+                attachedFileName = file.name;
+                showFileChip(file.name, false);
+            };
+            reader.onerror = function() {
+                addErrorMessage(`Gagal membaca file "${file.name}".`);
+            };
+            reader.readAsText(file);
+            event.target.value = "";
+        }
+
+        function showFileChip(name, unreadable) {
+            const chip = document.getElementById("fileChipContainer");
+            chip.classList.remove("hidden");
+            chip.classList.add("flex");
+            document.getElementById("fileChipName").textContent = unreadable ? `${name} (format belum bisa dibaca)` : name;
+        }
+
+        function clearAttachedFile() {
+            attachedFileContext = null;
+            attachedFileName = "";
+            const chip = document.getElementById("fileChipContainer");
+            chip.classList.add("hidden");
+            chip.classList.remove("flex");
+        }
+
+        function saveToCollection(btn) {
+            const bubble = btn.closest('.flex.flex-col').querySelector('.message-content');
+            const text = bubble ? (bubble.innerText || bubble.textContent) : "";
+            if (!text) return;
+            nenoCollection.unshift({ text: text, date: new Date().toLocaleString("id-ID") });
+            if (nenoCollection.length > 50) nenoCollection = nenoCollection.slice(0, 50);
+            localStorage.setItem("neno_collection", JSON.stringify(nenoCollection));
+            showToast();
+        }
+
+        function editGeneratedImage(imgId, originalPrompt) {
+            const newInstruction = prompt("Tulis instruksi perubahan untuk gambar ini:", "");
+            if (!newInstruction) return;
+            const imgEl = document.getElementById(imgId);
+            let referenceImagePart = null;
+            if (imgEl && imgEl.src && imgEl.src.startsWith("data:")) {
+                const commaIndex = imgEl.src.indexOf(",");
+                const meta = imgEl.src.substring(5, imgEl.src.indexOf(";"));
+                referenceImagePart = { inlineData: { mimeType: meta || "image/png", data: imgEl.src.substring(commaIndex + 1) } };
+            }
+            triggerMediaGeneration(newInstruction, 'image', referenceImagePart);
+        }
+
+        function downloadGeneratedImage(imgId) {
+            const img = document.getElementById(imgId);
+            if (!img) return;
+            const a = document.createElement("a");
+            a.href = img.src;
+            a.download = "nenometa_gambar.jpg";
+            a.target = "_blank";
+            a.click();
+        }
+
+        function addFilterToImage() {
+            const canvas = document.getElementById("editorCanvas");
+            const ctx = canvas.getContext("2d");
+            let imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            let data = imgData.data;
+            for (let i = 0; i < data.length; i += 4) {
+                data[i] = data[i] + 30; 
+            }
+            ctx.putImageData(imgData, 0, 0);
+        }
+
+        function downloadEditedImage() {
+            const canvas = document.getElementById("editorCanvas");
+            const link = document.createElement("a");
+            link.download = "nenometa_edited_image.png";
+            link.href = canvas.toDataURL();
+            link.click();
+        }
+
+        function viewFullImage(src) {
+            document.getElementById("modalImg").src = src;
+            document.getElementById("imageModal").classList.remove("hidden");
+        }
+
+        function closeFullImage() {
+            document.getElementById("imageModal").classList.add("hidden");
+        }
+
+        function showToast() {
+            const toast = document.getElementById("toastNotif");
+            toast.classList.remove("opacity-0");
+            toast.classList.add("opacity-100");
+            setTimeout(() => {
+                toast.classList.remove("opacity-100");
+                toast.classList.add("opacity-0");
+            }, 2000);
+        }
+
+        window.copyMessageText = function(btn) {
+            const bubble = btn.closest('.flex').querySelector('.whitespace-pre-wrap, .message-content');
+            let textToCopy = bubble.innerText || bubble.textContent;
+            navigator.clipboard.writeText(textToCopy).then(() => {
+                showToast();
+            });
+        };
+
+        function sendImageMessage() {
+            const canvas = document.getElementById("editorCanvas");
+            const caption = document.getElementById("imageCaptionInput").value.trim();
+            const imgDataUrl = canvas.toDataURL();
+
+            if (document.getElementById("welcomeScreen")) document.getElementById("welcomeScreen").remove();
+
+            const div = document.createElement("div");
+            div.className = "flex w-full justify-end fade-in mb-4 flex-col items-end gap-1";
+            
+            let captionHTML = "";
+            if (caption) {
+                captionHTML = `<p class="text-[14px] whitespace-pre-wrap break-words px-1">${escapeHtml(caption)}</p>`;
+            }
+
+            div.innerHTML = `
+                <div class="bg-userBubbleLight dark:bg-userBubbleDark text-gray-800 dark:text-gray-200 rounded-2xl p-3 max-w-[85%] shadow-sm border border-gray-100 dark:border-gray-800/40 flex flex-col gap-2">
+                    <img src="${imgDataUrl}" class="rounded-xl max-h-60 w-auto object-contain cursor-pointer transition-transform hover:scale-[1.02]" onclick="viewFullImage('${imgDataUrl}')" />
+                    ${captionHTML}
+                </div>
+                <button class="text-xs text-gray-400 hover:text-emerald-500 mr-2 flex items-center gap-1 transition-colors" onclick="copyMessageText(this)">
+                    <i class="fa fa-clone"></i> Salin
+                </button>
+            `;
+            chatContainer.appendChild(div);
+            scrollBottom();
+
+            closeImagePreview();
+
+            const commaIndex = imgDataUrl.indexOf(",");
+            const meta = imgDataUrl.substring(5, imgDataUrl.indexOf(";"));
+            const base64Data = imgDataUrl.substring(commaIndex + 1);
+            const imagePart = { inlineData: { mimeType: meta || "image/png", data: base64Data } };
+
+            executeAISerial(caption || "Tolong amati dan jelaskan isi gambar ini secara akurat, jangan mengarang detail yang tidak ada.", [imagePart]);
+        }
+
+        userInput.addEventListener("input", () => {
+            userInput.style.height = "auto";
+            userInput.style.height = `${Math.min(userInput.scrollHeight, 160)}px`;
+            if (userInput.value.trim() !== "") {
+                sendBtn.classList.add("bg-primary", "text-white");
+            } else {
+                sendBtn.classList.remove("bg-primary", "text-white");
+            }
+        });
+
+        sendBtn.addEventListener("click", sendMessage);
+        userInput.addEventListener("keydown", e => {
+            if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+        });
+
+        document.getElementById("newChatBtn").addEventListener("click", () => {
+            chatHistory = [];
+            clearAttachedFile();
+            chatContainer.innerHTML = `
+                <div id="welcomeScreen" class="flex flex-col items-center justify-center text-center pt-28 space-y-4 fade-in">
+                    <img src="https://files.catbox.moe/pnscyw.png" alt="NENO META" class="w-12 h-12 rounded-full border dark:border-gray-700 shadow-sm">
+                    <h2 id="welcomeText" class="text-xl font-medium tracking-tight text-gray-800 dark:text-gray-200">${randomWelcome()}, ${userNickname}? ✨</h2>
+                </div>
+            `;
+        });
+
+        async function sendMessage() {
+            let text = userInput.value.trim();
+            if (!text || isProcessing) return;
+
+            if (document.getElementById("welcomeScreen")) document.getElementById("welcomeScreen").remove();
+
+            const lowerText = text.toLowerCase();
+            const isGenerateImage = lowerText.includes("buat foto") || lowerText.includes("buat gambar") || lowerText.includes("bikin foto") || lowerText.includes("bikin gambar") || lowerText.includes("generate gambar");
+            const isGenerateVideo = lowerText.includes("buat video") || lowerText.includes("bikin video") || lowerText.includes("generate video");
+
+            if(document.getElementById("fiturTranslate").checked) {
+                text = "Terjemahkan teks ini ke bahasa Inggris: " + text;
+            }
+            if(document.getElementById("fiturVideo").checked) {
+                text = "Buat visualisasi narasi konsep script video pendek berdurasi mengenai: " + text;
+            }
+
+            addUserMessage(text);
+            userInput.value = "";
+            userInput.style.height = "auto";
+            sendBtn.classList.remove("bg-primary", "text-white");
+
+            if (isGenerateImage || isGenerateVideo) {
+                triggerMediaGeneration(text, isGenerateVideo ? 'video' : 'image');
+            } else {
+                executeAISerial(text);
+            }
+        }
+
+        const NENO_IMAGE_MODEL = "gemini-2.5-flash-image";
+        const NENO_IMAGE_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${NENO_IMAGE_MODEL}:generateContent`;
+
+        async function callGeminiImageModel(promptText, referenceImagePart) {
+            const parts = [];
+            if (referenceImagePart) parts.push(referenceImagePart);
+            parts.push({ text: promptText });
+            const requestBody = {
+                contents: [{ role: "user", parts: parts }],
+                generationConfig: { responseModalities: ["TEXT", "IMAGE"] }
+            };
+            const data = await callGeminiWithFallback(NENO_IMAGE_API_URL, requestBody);
+            const partsOut = data?.candidates?.[0]?.content?.parts || [];
+            const imagePart = partsOut.find(p => p.inlineData && p.inlineData.data);
+            if (!imagePart) {
+                const textPart = partsOut.find(p => p.text);
+                throw new Error(textPart?.text || "Model tidak mengembalikan gambar. Coba ubah deskripsi promptmu.");
+            }
+            return `data:${imagePart.inlineData.mimeType || "image/png"};base64,${imagePart.inlineData.data}`;
+        }
+
+        function triggerMediaGeneration(promptText, type, referenceImagePart) {
+            isProcessing = true;
+            typingIndicator.classList.remove("hidden");
+            scrollBottom();
+
+            setTimeout(() => {
+                typingIndicator.classList.add("hidden");
+                
+                const div = document.createElement("div");
+                div.className = "flex gap-4 w-full items-start fade-in";
+                const uniqueId = "progress-" + Date.now();
+                
+                div.innerHTML = `
+                    <img src="https://files.catbox.moe/pnscyw.png" alt="NENO META" class="w-7 h-7 rounded-full flex-shrink-0 ring-1 ring-gray-200 mt-0.5">
+                    <div class="flex flex-col gap-1 w-full overflow-hidden">
+                        <span class="text-xs font-semibold text-gray-400 dark:text-gray-500">NENO META </span>
+                        <div id="${uniqueId}" class="bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700/60 rounded-2xl p-4 max-w-sm flex flex-col gap-2">
+                            <span class="text-xs font-bold text-gray-500 flex items-center gap-2">
+                                <i class="fa fa-spinner animation-spin"></i> Memproses Pembuatan ${type === 'video' ? 'Video' : 'Gambar'}...
+                            </span>
+                            <div class="w-full bg-gray-200 dark:bg-gray-700 h-2 rounded-full overflow-hidden">
+                                <div class="progress-bar bg-emerald-500 h-full w-[0%] transition-all duration-100"></div>
+                            </div>
+                            <span class="progress-text text-xs text-gray-400 font-mono">0%</span>
+                        </div>
+                        <div class="mt-1">
+                            <button class="text-xs text-gray-400 hover:text-emerald-500 flex items-center gap-1 transition-colors" onclick="copyMessageText(this)">
+                                <i class="fa fa-clone"></i> Salin
+                            </button>
+                        </div>
+                    </div>
+                `;
+                chatContainer.appendChild(div);
+                scrollBottom();
+
+                const box = document.getElementById(uniqueId);
+                const bar = box.querySelector(".progress-bar");
+                const txt = box.querySelector(".progress-text");
+
+                if (type === 'video') {
+                    // Generate video sungguhan belum tersedia di API ini, jadi kita jujur ke pengguna alih-alih memalsukan hasil.
+                    let currentProgress = 0;
+                    const interval = setInterval(() => {
+                        currentProgress += Math.floor(Math.random() * 8) + 2;
+                        if (currentProgress >= 100) {
+                            currentProgress = 100;
+                            clearInterval(interval);
+                            setTimeout(() => {
+                                box.innerHTML = '';
+                                box.className = 'message-content text-[14px] leading-relaxed text-gray-800 dark:text-gray-200 break-words flex flex-col gap-2 max-w-[85%]';
+                                box.innerHTML = `<p class="text-amber-500 text-xs">⚠️ Maaf, pembuatan video asli belum tersedia di NENO META saat ini. Coba minta Neno membuat gambar, atau naskah/storyboard videonya secara teks ya.</p>`;
+                                isProcessing = false;
+                                scrollBottom();
+                            }, 400);
+                        }
+                        bar.style.width = currentProgress + "%";
+                        txt.textContent = currentProgress + "%";
+                    }, 150);
+                    return;
+                }
+
+                // Progress visual berjalan sambil menunggu gambar ASLI dari model
+                let currentProgress = 0;
+                const interval = setInterval(() => {
+                    currentProgress = Math.min(currentProgress + Math.floor(Math.random() * 6) + 2, 90);
+                    bar.style.width = currentProgress + "%";
+                    txt.textContent = currentProgress + "%";
+                }, 250);
+
+                callGeminiImageModel(promptText, referenceImagePart).then(imgDataUrl => {
+                    clearInterval(interval);
+                    bar.style.width = "100%";
+                    txt.textContent = "100%";
+                    setTimeout(() => {
+                        box.innerHTML = '';
+                        box.className = 'message-content text-[14px] leading-relaxed text-gray-800 dark:text-gray-200 break-words flex flex-col gap-2 max-w-[85%]';
+                        const genImgId = "genimg-" + Date.now();
+                        box.innerHTML = `
+                            <p class="text-xs text-gray-400 mb-1">Berhasil merender gambar berdasarkan imajinasimu ✨</p>
+                            <img id="${genImgId}" src="${imgDataUrl}" class="rounded-xl max-h-60 w-auto object-contain cursor-pointer shadow-sm border border-gray-200 dark:border-gray-800 transition-transform hover:scale-[1.02]" onclick="viewFullImage(this.src)" />
+                            <div class="flex gap-2 mt-1">
+                                <button onclick="editGeneratedImage('${genImgId}', '${promptText.replace(/'/g, "\\'")}')" class="text-[11px] flex items-center gap-1 bg-gray-200 dark:bg-gray-700 hover:bg-sky-500 hover:text-white px-2 py-1 rounded-lg transition-all"><i class="fa fa-pencil"></i> Edit</button>
+                                <button onclick="downloadGeneratedImage('${genImgId}')" class="text-[11px] flex items-center gap-1 bg-gray-200 dark:bg-gray-700 hover:bg-emerald-500 hover:text-white px-2 py-1 rounded-lg transition-all"><i class="fa fa-download"></i> Unduh</button>
+                            </div>
+                        `;
+                        isProcessing = false;
+                        scrollBottom();
+                    }, 300);
+                }).catch(err => {
+                    clearInterval(interval);
+                    box.innerHTML = '';
+                    box.className = 'message-content text-[14px] leading-relaxed break-words flex flex-col gap-2 max-w-[85%]';
+                    box.innerHTML = `<p class="text-red-500 text-xs">❌ Gagal membuat gambar: ${escapeHtml(err.message || "terjadi kesalahan")}. Coba lagi dengan deskripsi lain ya.</p>`;
+                    isProcessing = false;
+                    scrollBottom();
+                });
+
+            }, 400);
+        }
+
+        async function callGeminiModel(requestBody) {
+            return await callGeminiWithFallback(NENO_API_URL, requestBody);
+        }
+
+        async function executeAISerial(promptText, extraParts) {
+            isProcessing = true;
+            typingIndicator.classList.remove("hidden");
+            scrollBottom();
+
+            const isThinking = document.getElementById("modeBerpikir").dataset.active === "true";
+            const isSearchActive = document.getElementById("fiturSearch").checked;
+            const hasImageAttached = Array.isArray(extraParts) && extraParts.length > 0;
+            let waitTime = isThinking ? 1500 : 300;
+            let currentMode = isThinking ? "thinking" : "ultra";
+            const cfg = MODEL_CONFIG[activeModelKey];
+
+            setTimeout(async () => {
+                const userParts = [...(extraParts || [])];
+                if (promptText) userParts.push({ text: promptText });
+                chatHistory.push({ role: "user", parts: userParts });
+
+                const requestBody = {
+                    contents: [
+                        { role: "user", parts: [{ text: getSystemPrompt(isSearchActive, hasImageAttached) }] },
+                        ...chatHistory
+                    ],
+                    generationConfig: { temperature: cfg.temperature, maxOutputTokens: cfg.maxOutputTokens }
+                };
+                if (isSearchActive) {
+                    requestBody.tools = [{ google_search: {} }];
+                }
+
+                let data = null;
+                for (let attempt = 0; attempt < 3 && !data; attempt++) {
+                    try {
+                        data = await callGeminiModel(requestBody);
+                    } catch (err) {
+                        data = null;
+                        if (attempt < 2) await new Promise(r => setTimeout(r, 500));
+                    }
+                }
+
+                typingIndicator.classList.add("hidden");
+
+                if (data) {
+                    const candidate = data.candidates?.[0];
+                    let replyText = candidate?.content?.parts?.map(p => p.text || "").join("") || "Maaf, Server Eror coba lagi nanti";
+                    chatHistory.push({ role: "model", parts: [{ text: replyText }] });
+
+                    let sources = [];
+                    const chunks = candidate?.groundingMetadata?.groundingChunks || [];
+                    chunks.forEach(chunk => {
+                        if (chunk.web && chunk.web.uri) {
+                            sources.push({ title: chunk.web.title || chunk.web.uri, uri: chunk.web.uri });
+                        }
+                    });
+
+                    addAIMessage(replyText, currentMode, sources);
+                } else {
+                    chatHistory.pop();
+                    const fallbackText = `Maaf ${userNickname || "kak"}, jaringan Neno lagi agak lambat nih 🙏 Boleh dicoba kirim ulang pesannya sebentar lagi ya.`;
+                    addAIMessage(fallbackText, currentMode);
+                }
+                clearAttachedFile();
+                isProcessing = false;
+            }, waitTime);
+        }
+
+        function addUserMessage(text) {
+            const div = document.createElement("div");
+            div.className = "flex w-full justify-end fade-in flex-col items-end gap-1";
+            div.innerHTML = `
+                <div class="bg-userBubbleLight dark:bg-userBubbleDark text-gray-800 dark:text-gray-200 rounded-2xl px-4 py-2.5 max-w-[85%] whitespace-pre-wrap break-words text-[14px] shadow-sm border border-gray-100 dark:border-gray-800/40">${escapeHtml(text)}</div>
+                <button class="text-xs text-gray-400 hover:text-emerald-500 mr-2 flex items-center gap-1 transition-colors" onclick="copyMessageText(this)">
+                    <i class="fa fa-clone"></i> Salin
+                </button>
+            `;
+            chatContainer.appendChild(div);
+            scrollBottom();
+        }
+
+        function addAIMessage(text, mode, sources) {
+            const div = document.createElement("div");
+            div.className = "flex gap-4 w-full items-start fade-in";
+            const badge = mode === "thinking"
+                ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-violet-500 bg-violet-50 dark:bg-violet-950/30 px-2 py-0.5 rounded-full mb-1"><i class="fa fa-lightbulb-o"></i> Thinking</span>`
+                : (mode === "ultra" ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-amber-500 bg-amber-50 dark:bg-amber-950/30 px-2 py-0.5 rounded-full mb-1"><i class="fa fa-bolt"></i> Ultra</span>` : "");
+            div.innerHTML = `
+                <img src="https://files.catbox.moe/pnscyw.png" alt="NENO META" class="w-7 h-7 rounded-full flex-shrink-0 ring-1 ring-gray-200 mt-0.5">
+                <div class="flex flex-col gap-0.5 w-full overflow-hidden">
+                    <span class="text-xs font-semibold text-gray-400 dark:text-gray-500">NENO META</span>
+                    ${badge}
+                    <div class="message-content text-[14px] leading-relaxed text-gray-800 dark:text-gray-200 break-words"></div>
+                    <div class="sources-container"></div>
+                    <div class="mt-1 flex items-center gap-3">
+                        <button class="text-xs text-gray-400 hover:text-emerald-500 flex items-center gap-1 transition-colors" onclick="copyMessageText(this)">
+                            <i class="fa fa-clone"></i> Salin
+                        </button>
+                        <button class="text-xs text-gray-400 hover:text-amber-500 flex items-center gap-1 transition-colors" onclick="saveToCollection(this)">
+                            <i class="fa fa-bookmark-o"></i> Simpan
+                        </button>
+                    </div>
+                </div>
+            `;
+            chatContainer.appendChild(div);
+            
+            const contentDiv = div.querySelector(".message-content");
+            const sourcesDiv = div.querySelector(".sources-container");
+            let currentText = "";
+            let index = 0;
+            let speed = 6; 
+
+            function renderSources() {
+                if (!sources || sources.length === 0) return;
+                const uniqueSources = [];
+                const seen = new Set();
+                sources.forEach(s => {
+                    if (!seen.has(s.uri)) { seen.add(s.uri); uniqueSources.push(s); }
+                });
+                let html = `<div class="mt-2 flex flex-col gap-1.5">
+                    <span class="text-[10px] font-bold uppercase tracking-wide text-gray-400 dark:text-gray-500 flex items-center gap-1"><i class="fa fa-globe"></i> Sumber Terpercaya</span>
+                    <div class="flex flex-col gap-1">`;
+                uniqueSources.forEach(s => {
+                    let hostname = s.title;
+                    try { hostname = new URL(s.uri).hostname.replace("www.", ""); } catch (e) {}
+                    html += `<a href="${s.uri}" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300 hover:text-emerald-600 dark:hover:text-emerald-400 bg-gray-50 dark:bg-gray-800/60 border border-gray-100 dark:border-gray-800 rounded-lg px-2.5 py-1.5 transition-colors">
+                        <i class="fa fa-link text-emerald-500 text-[10px]"></i>
+                        <span class="truncate">${escapeHtml(s.title)}</span>
+                        <span class="text-[10px] text-gray-400 ml-auto flex-shrink-0">${escapeHtml(hostname)}</span>
+                    </a>`;
+                });
+                html += `</div></div>`;
+                sourcesDiv.innerHTML = html;
+            }
+
+            function typeEffect() {
+                if (index < text.length) {
+                    currentText += text.charAt(index);
+                    contentDiv.innerHTML = formatText(currentText);
+                    index++;
+                    scrollBottom();
+                    setTimeout(typeEffect, speed);
+                } else {
+                    contentDiv.innerHTML = formatText(text);
+                    renderSources();
+                    scrollBottom();
+                    checkForCodeAndRenderCanvas(text);
+                }
+            }
+            typeEffect();
+        }
+
+        function addErrorMessage(text) {
+            const div = document.createElement("div");
+            div.className = "flex gap-4 w-full items-start fade-in";
+            div.innerHTML = `
+                <div class="p-3 bg-red-100 text-red-700 font-medium rounded-xl text-xs w-full border border-red-200">
+                     ❌ ${escapeHtml(text)}
+                </div>
+            `;
+            chatContainer.appendChild(div);
+            scrollBottom();
+        }
+
+        function formatText(text) {
+            text = text.replace(/(https?:\/\/[^\s<>"']+)/g, `<a href="$1" target="_blank" class="link">$1</a>`);
+            text = text.replace(/```(\w+)?\n([\s\S]*?)```/gs, (_, lang, code) => {
+                const clean = escapeHtml(code.trim());
+                return `<div class="code-block">
+                    <div class="flex justify-between items-center border-b border-gray-800 pb-2 mb-2">
+                        <span class="text-[11px] text-emerald-400 uppercase font-bold">${lang || 'code'}</span>
+                        <button class="copy-btn" onclick="copyCode(this)">Salin Kode</button>
+                    </div>
+                    <pre><code class="block overflow-x-auto text-gray-300">${clean}</code></pre>
+                </div>`;
+            });
+            text = text.replace(/\n/g, "<br>");
+            return text;
+        }
+
+        function checkForCodeAndRenderCanvas(text) {
+            const match = text.match(/```html\n([\s\S]*?)```/s);
+            if (match && match[1]) {
+                const embeddedCode = match[1].trim();
+                document.getElementById("canvasPanel").classList.remove("hidden");
+                const frame = document.getElementById("canvasFrame");
+                frame.srcdoc = embeddedCode;
+
+                document.getElementById("downloadCanvasBtn").onclick = function() {
+                    const blob = new Blob([embeddedCode], { type: "text/html" });
+                    const a = document.createElement("a");
+                    a.href = URL.createObjectURL(blob);
+                    a.download = "nenometa_project.html";
+                    a.click();
+                };
+            }
+        }
+
+        window.copyCode = function(btn) {
+            const codeBlock = btn.parentElement.nextElementSibling.querySelector("code").textContent;
+            navigator.clipboard.writeText(codeBlock).then(() => {
+                btn.textContent = "Tersalin! ✓";
+                setTimeout(() => btn.textContent = "Salin", 2000);
+            });
+        };
+
+        function escapeHtml(text) {
+            const div = document.createElement("div");
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function scrollBottom() {
+            setTimeout(() => chatArea.scrollTop = chatArea.scrollHeight, 10);
+        }
+    </script>
+</body>
+</html>
